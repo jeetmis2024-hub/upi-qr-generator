@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UPI QR Generator (Liquid Glass)</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height:100vh;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      padding:20px;
+    }
+
+    .container {
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(15px) saturate(180%);
+      -webkit-backdrop-filter: blur(15px) saturate(180%);
+      border-radius: 25px;
+      border: 1px solid rgba(255,255,255,0.3);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+      padding:40px;
+      max-width:500px;
+      width:100%;
+      color: #fff;
+    }
+
+    h1 {
+      color:#fff;
+      margin-bottom:10px;
+      font-size:28px;
+      text-align:center;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+    }
+
+    .subtitle {
+      color: #e0e0e0;
+      text-align:center;
+      margin-bottom:30px;
+      font-size:14px;
+    }
+
+    .form-group {
+      margin-bottom:20px;
+    }
+
+    label {
+      display:block;
+      margin-bottom:8px;
+      font-weight:600;
+      font-size:14px;
+      color:#f0f0f0;
+      text-shadow: 0 1px 1px rgba(0,0,0,0.2);
+    }
+
+    input {
+      width:100%;
+      padding:12px 15px;
+      border:none;
+      border-radius:15px;
+      font-size:15px;
+      background: rgba(255,255,255,0.2);
+      color:#fff;
+      box-shadow: inset 0 2px 5px rgba(0,0,0,0.2);
+      transition: all 0.3s ease;
+    }
+
+    input:focus {
+      outline:none;
+      background: rgba(255,255,255,0.3);
+      box-shadow: inset 0 2px 8px rgba(0,0,0,0.3);
+    }
+
+    button {
+      width:100%;
+      padding:15px;
+      background: rgba(255,255,255,0.25);
+      border:none;
+      border-radius:15px;
+      font-size:16px;
+      font-weight:600;
+      color:#fff;
+      cursor:pointer;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 8px 15px rgba(0,0,0,0.25);
+      transition: all 0.3s ease;
+    }
+
+    button:hover {
+      background: rgba(255,255,255,0.35);
+      transform: translateY(-2px);
+      box-shadow: 0 12px 25px rgba(0,0,0,0.35);
+    }
+
+    .qr-result {
+      margin-top:30px;
+      text-align:center;
+      display:none;
+    }
+
+    .qr-result.show { display:block; animation:fadeIn 0.5s ease; }
+
+    @keyframes fadeIn { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+
+    .qr-image {
+      margin:20px auto;
+      padding:15px;
+      background: rgba(255,255,255,0.15);
+      border-radius:20px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    }
+
+    .download-btn {
+      margin-top:15px;
+      background: rgba(255,255,255,0.25);
+      color:#fff;
+      border:none;
+      padding:10px 15px;
+      border-radius:15px;
+      cursor:pointer;
+      font-weight:600;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: all 0.3s ease;
+    }
+
+    .download-btn:hover {
+      background: rgba(255,255,255,0.35);
+      box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+    }
+
+    .upi-string {
+      margin-top:15px;
+      padding:10px;
+      background: rgba(255,255,255,0.15);
+      border-radius:12px;
+      font-size:12px;
+      color:#fff;
+      word-break:break-all;
+      box-shadow: inset 0 2px 6px rgba(0,0,0,0.2);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>💳 UPI QR Generator</h1>
+    <p class="subtitle">Create QR codes for UPI payments instantly (Liquid Glass)</p>
+
+    <form id="qrForm">
+      <div class="form-group">
+        <label for="name">Payee Name</label>
+        <input type="text" id="name" placeholder="John Doe">
+      </div>
+      <div class="form-group">
+        <label for="amount">Amount (₹)</label>
+        <input type="number" id="amount" placeholder="100" step="0.01" min="0">
+      </div>
+      <div class="form-group">
+        <label for="note">Payment Note</label>
+        <input type="text" id="note" placeholder="Payment for services">
+      </div>
+      <button type="submit">Generate QR Code</button>
+    </form>
+
+    <div class="qr-result" id="qrResult">
+      <h3>Your QR Code</h3>
+      <div id="qrImage" class="qr-image"></div>
+      <button class="download-btn" id="downloadBtn">📥 Download QR Code</button>
+      <div class="upi-string" id="upiString"></div>
+    </div>
+  </div>
+
+  <!-- QRCode.js library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <script>
+    const form = document.getElementById('qrForm');
+    const qrResult = document.getElementById('qrResult');
+    const qrImageDiv = document.getElementById('qrImage');
+    const upiStringDiv = document.getElementById('upiString');
+    const downloadBtn = document.getElementById('downloadBtn');
+
+    // Hardcoded UPI ID
+    const UPI_ID = "9433623155@barodampay";
+
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+      const name = document.getElementById('name').value.trim();
+      const amount = document.getElementById('amount').value.trim();
+      const note = document.getElementById('note').value.trim();
+
+      // Build UPI string
+      let upiString = `upi://pay?pa=${encodeURIComponent(UPI_ID)}`;
+      if (name) upiString += `&pn=${encodeURIComponent(name)}`;
+      if (amount) upiString += `&am=${encodeURIComponent(amount)}`;
+      if (note) upiString += `&tn=${encodeURIComponent(note)}`;
+      upiString += `&cu=INR`;
+
+      qrImageDiv.innerHTML = '';
+      new QRCode(qrImageDiv, { text: upiString, width: 250, height: 250, correctLevel: QRCode.CorrectLevel.H });
+
+      upiStringDiv.textContent = upiString;
+      qrResult.classList.add('show');
+    });
+
+    downloadBtn.addEventListener('click', function() {
+      const qrCanvas = qrImageDiv.querySelector('canvas');
+      if (!qrCanvas) return;
+      const link = document.createElement('a');
+      link.href = qrCanvas.toDataURL('image/png');
+      link.download = 'upi-qr-code.png';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    });
+  </script>
+</body>
+</html>
